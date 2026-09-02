@@ -11,6 +11,6 @@
   </extension>
 
   <extension point="org.eclipse.sirius.sessionManagerListener">
-    <listener class="com.obeonetwork.mbse.capella.vpx.design.CapellaModelAccessor" />
+    <listener class="com.obeonetwork.mbse.capella.vpx.design.PdeModelAccessor" />
   </extension>
 </plugin>

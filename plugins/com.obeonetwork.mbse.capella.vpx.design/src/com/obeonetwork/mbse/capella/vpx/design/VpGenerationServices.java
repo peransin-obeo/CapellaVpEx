@@ -6,11 +6,9 @@
  * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
 package com.obeonetwork.mbse.capella.vpx.design;
 
-import static com.obeonetwork.mbse.capella.vpx.design.EmfLoopholeGenerations.FULL_GENERATION;
-import static com.obeonetwork.mbse.capella.vpx.design.EmfLoopholeGenerations.createOperation;
 import static com.obeonetwork.mbse.capella.vpx.design.UiAccesses.getShell;
 import static com.obeonetwork.mbse.capella.vpx.design.UiAccesses.getShownConsole;
-import static com.obeonetwork.mbse.capella.vpx.design.UiAccesses.logConsole;
+import static com.obeonetwork.mbse.capella.vpx.design.UiAccesses.logToConsole;
 import static com.obeonetwork.mbse.capella.vpx.design.UiAccesses.scheduleInUI;
 import static com.obeonetwork.mbse.capella.vpx.design.UiAccesses.startLaunchConfiguration;
 
@@ -71,29 +69,28 @@ public class VpGenerationServices {
         IOConsole fb = getShownConsole(CONSOLE_NAME, CONSOLE_ICON); // Feedback
 
         if (genModels.isEmpty()) {
-            logConsole(fb, "No GenGapModel found in session.");
+            logToConsole(fb, "No GenGapModel found in session.");
             return anchor;
         }
 
         StringBuffer message = new StringBuffer("Schedule Viewpoint generation for:\n");
-        LoopholeGeneratorOperation operation = createOperation(
-            getShell(),
-            genModels,
-            model -> appendGenTypes(message, model, FULL_GENERATION));
+        LoopholeGeneratorOperation emfGenOperation = EmfLoopholeGenerations.createOperation(
+            getShell(), genModels,
+            model -> appendGenTypes(message, model, EmfLoopholeGenerations.FULL_GENERATION));
 
-        logConsole(fb, message.toString());
+        logToConsole(fb, message.toString());
 
         scheduleInUI("Viewpoint Model Generation", fb, monitor -> {
             try {
-                operation.execute(monitor);
+                emfGenOperation.execute(monitor);
             } catch (CoreException e) {
-                logConsole(fb,
+                logToConsole(fb,
                     MessageFormat.format("Generation failed {0}\n", e.getLocalizedMessage()));
                 throw new InvocationTargetException(e);
             }
-            scheduleInUI("Viewpoint Custom Generation", fb, 2_000,
-                subProgress -> startLaunchConfiguration(getCustomLaunchName(anchor),
-                    fb, subProgress));
+            scheduleInUI("Viewpoint Custom Generation", fb, 2_000/* Ws refresh + build */,
+                subMonitor -> startLaunchConfiguration(getCustomLaunchName(anchor),
+                    fb, subMonitor));
         });
 
         return anchor;

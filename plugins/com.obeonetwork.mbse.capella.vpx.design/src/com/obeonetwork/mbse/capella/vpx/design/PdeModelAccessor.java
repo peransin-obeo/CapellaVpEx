@@ -31,12 +31,12 @@ import org.eclipse.sirius.business.api.session.SessionManagerListener;
  * @author nperansin
  *
  */
-public class CapellaModelAccessor extends SessionManagerListener.Stub {
+public class PdeModelAccessor extends SessionManagerListener.Stub {
 
     private static final String CFG_PATH = "/.settings/ecoretools.pde.plugins";
     private static final Predicate<String> NOT_BLANK = it -> !it.isBlank();
 
-    private static final ILog LOGGER = Platform.getLog(CapellaModelAccessor.class);
+    private static final ILog LOGGER = Platform.getLog(PdeModelAccessor.class);
 
 // private static List<String> DD = Arrays.asList(
 // "org.polarsys.kitalpha.ad.metadata", // "org.polarsys.kitalpha.ad.metadata.model"
@@ -52,18 +52,37 @@ public class CapellaModelAccessor extends SessionManagerListener.Stub {
         if (!sessionUri.isPlatformResource()) {
             return; // no project to search in.
         }
-        ResourceSet set = newSession.getTransactionalEditingDomain().getResourceSet();
+        List<String> pluginNames = getPdeTargetPlugins(sessionUri);
 
+        if (pluginNames.isEmpty()) {
+            return;
+        }
+
+        // Map plugins to Target Platform instead of editor resources.
+        ResourceSet set = newSession.getTransactionalEditingDomain().getResourceSet();
+        Map<URI, URI> uriMap = set.getURIConverter().getURIMap();
+        Map<String, URI> bundleUris = CommonPlugin.getTargetPlatformBundleMappings();
+        for (String pluginName : pluginNames) {
+            URI targetLocation = bundleUris.get(pluginName);
+            if (targetLocation != null) {
+                uriMap.put(
+                    URI.createPlatformPluginURI(pluginName + "/", true),
+                    targetLocation);
+            }
+        }
+    }
+
+    private List<String> getPdeTargetPlugins(URI sessionUri) {
         String cfgPath = "/" + sessionUri.segment(1) + CFG_PATH;
         IWorkspaceRoot wsRoot = ResourcesPlugin.getWorkspace().getRoot();
         IResource iRes = wsRoot.findMember(cfgPath);
         if (!(iRes != null && iRes.exists() && iRes.getType() == IResource.FILE)) {
-            return;
+            return List.of();
         }
-        List<String> pluginNames;
+
         try (BufferedReader reader =
             new BufferedReader(new InputStreamReader(((IFile) iRes).getContents(true)))) {
-            pluginNames = reader.lines()
+            return reader.lines()
                 .filter(NOT_BLANK)
                 .map(String::trim)
                 .collect(Collectors.toList());
@@ -71,22 +90,8 @@ public class CapellaModelAccessor extends SessionManagerListener.Stub {
         } catch (IOException | CoreException e) {
             // TODO Auto-generated catch block
             LOGGER.error("Error while reading ecoretools target plugins from : " + cfgPath);
-            return;
+            return List.of();
         }
-        if (pluginNames.isEmpty()) {
-            return;
-        }
-
-        Map<String, URI> bundleUris = CommonPlugin.getTargetPlatformBundleMappings();
-        for (String pluginName : pluginNames) {
-            URI targetLocation = bundleUris.get(pluginName);
-            if (targetLocation != null) {
-                set.getURIConverter().getURIMap().put(
-                    URI.createPlatformPluginURI(pluginName + "/", true),
-                    targetLocation);
-            }
-        }
-        // set.getURIConverter().getURIMap().putAll(result);
     }
 
 }

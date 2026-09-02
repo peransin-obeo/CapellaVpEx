@@ -102,7 +102,7 @@ public class UiAccesses {
      * @param message
      *     to display
      */
-    static void logConsole(IOConsole console, String message) {
+    static void logToConsole(IOConsole console, String message) {
         if (console == null) {
             System.out.println(message);
         } else {
@@ -144,13 +144,13 @@ public class UiAccesses {
                 try {
                     operation.run(monitor);
                 } catch (InvocationTargetException e) {
-                    logConsole(trace, "'" + jobName + "' failed : " + e.getMessage() + "\n");
+                    logToConsole(trace, "'" + jobName + "' failed : " + e.getMessage() + "\n");
                     return Status.error(getName(), e);
                 } catch (InterruptedException e) {
-                    logConsole(trace, "'" + jobName + "' canceled.\n");
+                    logToConsole(trace, "'" + jobName + "' canceled.\n");
                     return Status.CANCEL_STATUS;
                 }
-                logConsole(trace, "'" + jobName + "' done.\n");
+                logToConsole(trace, "'" + jobName + "' done.\n");
 
                 return Status.OK_STATUS;
             }
@@ -218,7 +218,7 @@ public class UiAccesses {
         @Override
         public void launchesTerminated(ILaunch[] launches) {
             if (isApplicable(launches)) {
-                logConsole(output, "'" + target.getLaunchConfiguration().getName() + "' finished.");
+                logToConsole(output, "'" + target.getLaunchConfiguration().getName() + "' finished.");
                 runManager.removeLaunchListener(this);
             }
         }
@@ -247,9 +247,9 @@ public class UiAccesses {
     static void startLaunchConfiguration(
             ILaunchConfiguration cfg, IOConsole trace, IProgressMonitor monitor)
             throws CoreException {
-        logConsole(trace, "Launching '" + cfg.getName() + "' ...");
+        logToConsole(trace, "Launching '" + cfg.getName() + "' ...");
         ILaunch exe = cfg.launch(ILaunchManager.RUN_MODE, monitor, true);
-        logConsole(trace, "'" + cfg.getName() + "' started.");
+        logToConsole(trace, "'" + cfg.getName() + "' started.");
         new LaunchTracer(trace, exe).activate();
     }
 
@@ -272,10 +272,10 @@ public class UiAccesses {
             if (found != null) {
                 startLaunchConfiguration(found, trace, monitor);
             } else {
-                logConsole(trace, "No Launch Configuration: '" + cfgName + "'.");
+                logToConsole(trace, "No Launch Configuration: '" + cfgName + "'.");
             }
         } catch (CoreException ce) {
-            logConsole(trace, "Error when launching '" + cfgName + "'.\n"
+            logToConsole(trace, "Error when launching '" + cfgName + "'.\n"
                 + ce.getLocalizedMessage());
         }
     }
