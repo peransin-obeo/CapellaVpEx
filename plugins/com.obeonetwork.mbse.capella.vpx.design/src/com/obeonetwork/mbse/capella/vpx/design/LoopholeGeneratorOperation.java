@@ -87,7 +87,7 @@ public class LoopholeGeneratorOperation extends GeneratorOperation {
             clean = genGapModel.isCleanModelDirectory();
             break;
         case GenBaseGeneratorAdapter.EDIT_PROJECT_TYPE:
-            directory = genModel.getModelDirectory();
+            directory = genModel.getEditDirectory();
             clean = genGapModel.isCleanEditDirectory();
             break;
         case GenBaseGeneratorAdapter.EDITOR_PROJECT_TYPE:
