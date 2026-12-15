@@ -40,7 +40,7 @@
 		<tp.version>1.0.0-SNAPSHOT</tp.version>
 		<tp.mode>build</tp.mode>
 
-		<tycho.version>5.0.1</tycho.version>
+		<tycho.version>4.0.13</tycho.version>
 		<xtend.version>2.25.0</xtend.version>
 
 		<!-- Xtend plugin does not take source version from TPD  -->

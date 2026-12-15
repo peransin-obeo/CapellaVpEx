@@ -22,7 +22,6 @@ import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.core.runtime.Path;
 import org.eclipse.core.runtime.SubMonitor;
-import org.eclipse.emf.codegen.ecore.generator.Generator;
 import org.eclipse.emf.codegen.ecore.genmodel.GenModel;
 import org.eclipse.emf.codegen.ecore.genmodel.generator.GenBaseGeneratorAdapter;
 import org.eclipse.emf.codegen.ecore.genmodel.presentation.GeneratorUIUtil.GeneratorOperation;
@@ -43,67 +42,42 @@ import org.eclipselabs.emf.loophole.internal.model.GenGapModel;
 @SuppressWarnings("restriction")
 public class LoopholeGeneratorOperation extends GeneratorOperation {
 
-    // Index
-    private static final int PROJECT_TYPE_INDEX = 2;
-    private static final int GENMODEL_INDEX = 4;
+    private GenGapModel genGapModel;
+    private List<IProject> genProjets = new ArrayList<>();
 
     public LoopholeGeneratorOperation(Shell arg0) {
         super(arg0);
     }
 
-    public void addGeneratorAndArguments(
-            Generator generator, Object object, Object projectType, String projectTypeName,
-            GenGapModel genGapModel) {
-        if (generatorAndArgumentsList == null) {
-            generatorAndArgumentsList = new ArrayList<>();
-        }
-        Object[] info = {
-            generator,
-            object,
-            /*2*/projectType,
-            projectTypeName,
-            /*4*/genGapModel
-        };
-
-        generatorAndArgumentsList.add(info);
+    public void setGenGapModel(GenGapModel genGapModel) {
+        this.genGapModel = genGapModel;
     }
 
     private IFolder prepareDirectory(Object[] genArgs, IProgressMonitor monitor)
             throws CoreException {
-        if (!(GENMODEL_INDEX < genArgs.length)) {
-            return null;
-        }
-        GenGapModel genGapModel = (GenGapModel) genArgs[GENMODEL_INDEX];
         GenModel genModel = genGapModel.getGenModel();
         String directory = null;
         boolean clean = false;
-        String projectType = genArgs[PROJECT_TYPE_INDEX] instanceof String
-            ? (String) genArgs[PROJECT_TYPE_INDEX]
-            : "";
 
-        switch (projectType) {
-        case GenBaseGeneratorAdapter.MODEL_PROJECT_TYPE:
-            directory = genModel.getModelDirectory();
+        Object projectType = genArgs[2];
+        if (GenBaseGeneratorAdapter.MODEL_PROJECT_TYPE.equals(projectType)) {
             clean = genGapModel.isCleanModelDirectory();
-            break;
-        case GenBaseGeneratorAdapter.EDIT_PROJECT_TYPE:
-            directory = genModel.getEditDirectory();
+            directory = genModel.getModelDirectory();
+        } else if (GenBaseGeneratorAdapter.EDIT_PROJECT_TYPE.equals(projectType)) {
             clean = genGapModel.isCleanEditDirectory();
-            break;
-        case GenBaseGeneratorAdapter.EDITOR_PROJECT_TYPE:
-            directory = genModel.getEditorDirectory();
-            break;
-        case GenBaseGeneratorAdapter.TESTS_PROJECT_TYPE:
-            directory = genModel.getTestsDirectory();
-            break;
+            directory = genModel.getEditDirectory();
         }
         if (directory == null) {
             return null;
         }
+
         IFolder srcFolder = ResourcesPlugin.getWorkspace().getRoot().getFolder(new Path(directory));
         if (clean && srcFolder.exists()) {
             srcFolder.delete(true, monitor);
         }
+        // Specific content
+        genProjets.add(srcFolder.getProject());
+
         return srcFolder;
     }
 
@@ -113,11 +87,10 @@ public class LoopholeGeneratorOperation extends GeneratorOperation {
         SubMonitor subMonitor =
             SubMonitor.convert(progressMonitor, 80 + 15 * generatorAndArgumentsList.size());
 
-        List<IProject> genProjets = new ArrayList<>();
-        for (Object[] generatorAndArguments : generatorAndArgumentsList) {
-            IFolder srcFolder = prepareDirectory(generatorAndArguments, subMonitor.newChild(10));
-            if (srcFolder != null) {
-                genProjets.add(srcFolder.getProject());
+        genProjets = new ArrayList<>();
+        if (genGapModel != null) {
+            for (Object[] generatorAndArguments : generatorAndArgumentsList) {
+                prepareDirectory(generatorAndArguments, subMonitor.newChild(10));
             }
         }
         super.execute(subMonitor.newChild(80));

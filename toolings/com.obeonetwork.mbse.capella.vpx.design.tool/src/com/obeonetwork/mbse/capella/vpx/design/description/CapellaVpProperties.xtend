@@ -36,7 +36,7 @@ class CapellaVpProperties extends AbstractPropertySet {
 				  self.eInverse()
 				    ->select(it | it.eClass().ePackage.nsURI = '«GenModelPackage.eNS_URI»')
 				    .eContainerOrSelf(genmodel::GenModel)->asSet()
-				    .eInverse(loophole::GenGapModel)->asSet()
+				    .eInverse(loophole::GenGapModel)->first()
 				)'''.trimAql.toOperation
 			)
 		]

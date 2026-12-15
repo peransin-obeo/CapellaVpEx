@@ -8,7 +8,6 @@ package com.obeonetwork.mbse.capella.vpx.design;
 
 import java.util.Collection;
 import java.util.List;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import org.eclipse.emf.codegen.ecore.CodeGenEcorePlugin;
@@ -52,28 +51,24 @@ public class EmfLoopholeGenerations {
      */
     static LoopholeGeneratorOperation createOperation(
             Shell shell,
-            Collection<? extends GenGapModel> genModels,
-            Function<GenGapModel, String[][]> generationProvider) {
+            GenGapModel genModel,
+            String[][] generation) {
         LoopholeGeneratorOperation result = new LoopholeGeneratorOperation(shell);
 
-        for (GenGapModel model : genModels) {
-            addGenerations(result, model, generationProvider.apply(model));
-        }
-        return result;
-    }
+        result.setGenGapModel(genModel);
 
-    private static void addGenerations(
-            LoopholeGeneratorOperation operation,
-            GenGapModel model,
-            String[][] generations) {
-        model.reconcile();
-        model.getGenModel().setCanGenerate(true);
-        Generator generator = GenGapModelUtil.createGenerator(model);
+        genModel.reconcile();
+        genModel.getGenModel().setCanGenerate(true);
+
+        Generator generator = GenGapModelUtil.createGenerator(genModel);
         generator.requestInitialize();
-        for (String[] genType : generations) {
-            operation.addGeneratorAndArguments(generator, model.getGenModel(),
-                genType[0], genType[1], model);
+
+        for (String[] genType : generation) {
+            result.addGeneratorAndArguments(generator, genModel.getGenModel(),
+                genType[0], genType[1]);
         }
+
+        return result;
     }
 
     static List<? extends GenGapModel> filterGenGapModel(Collection<?> values) {

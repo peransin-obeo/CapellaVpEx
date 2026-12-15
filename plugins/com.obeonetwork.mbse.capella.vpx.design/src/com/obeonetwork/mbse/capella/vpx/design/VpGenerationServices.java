@@ -13,8 +13,8 @@ import static com.obeonetwork.mbse.capella.vpx.design.UiAccesses.scheduleInUI;
 import static com.obeonetwork.mbse.capella.vpx.design.UiAccesses.startLaunchConfiguration;
 
 import java.lang.reflect.InvocationTargetException;
+import java.nio.file.Path;
 import java.text.MessageFormat;
-import java.util.Set;
 
 import org.eclipse.core.runtime.CoreException;
 import org.eclipse.emf.common.util.URI;
@@ -33,7 +33,7 @@ public class VpGenerationServices {
 
     private static final String CONSOLE_NAME = "Capella Viewpoint Generation";
     private static final String CONSOLE_ICON =
-        "platform:/plugin/org.polarsys.kitalpha.ad.viewpoint.coredomain.model.edit/icons/full/obj16/Viewpoint.gif";
+        "platform:/plugin/org.eclipse.emf.ecoretools.design.ui/icons/full/obj16/EcoreModelFile.gif";
 
     private static String getCustomLaunchName(EObject anchor) {
         EPackage pkg = VpToolsServices.eAncestor(anchor, EPackage.class);
@@ -42,20 +42,9 @@ public class VpGenerationServices {
 
     private static String getProjectSegment(EObject anchor) {
         URI modelPath = anchor.eResource().getURI();
-
         return modelPath.isPlatform()
-            ? modelPath.segment(1)
+            ? Path.of(modelPath.path()).getName(1).toString()
             : modelPath.toString();
-    }
-
-    private static String[][] appendGenTypes(
-            StringBuffer message, GenGapModel cfg, String[][] types) {
-        message.append(MessageFormat.format(" - {0} : ", getProjectSegment(cfg)));
-        for (String[] type : types) {
-            message.append(MessageFormat.format("[{0}] ", type[1]));
-        }
-        message.append('\n');
-        return types;
     }
 
     /**
@@ -65,27 +54,25 @@ public class VpGenerationServices {
      * @param genModels
      * @return
      */
-    public static EObject generateViewpoint(EObject anchor, Set<GenGapModel> genModels) {
+    public static EObject generateViewpoint(EObject anchor, GenGapModel genModel) {
         IOConsole fb = getShownConsole(CONSOLE_NAME, CONSOLE_ICON); // Feedback
 
-        if (genModels.isEmpty()) {
-            logToConsole(fb, "No GenGapModel found in session.");
+        if (genModel == null) {
+            logToConsole(fb, "No GenGapModel in session.");
             return anchor;
         }
 
-        StringBuffer message = new StringBuffer("Schedule Viewpoint generation for:\n");
         LoopholeGeneratorOperation emfGenOperation = EmfLoopholeGenerations.createOperation(
-            getShell(), genModels,
-            model -> appendGenTypes(message, model, EmfLoopholeGenerations.FULL_GENERATION));
+            getShell(), genModel, EmfLoopholeGenerations.FULL_GENERATION);
 
-        logToConsole(fb, message.toString());
+        logToConsole(fb, getGenerationMessage(genModel, EmfLoopholeGenerations.FULL_GENERATION));
 
         scheduleInUI("Viewpoint Model Generation", fb, monitor -> {
             try {
                 emfGenOperation.execute(monitor);
             } catch (CoreException e) {
                 logToConsole(fb,
-                    MessageFormat.format("Generation failed {0}\n", e.getLocalizedMessage()));
+                    MessageFormat.format("Generation failed {0}", e.getLocalizedMessage()) + '\n');
                 throw new InvocationTargetException(e);
             }
             scheduleInUI("Viewpoint Custom Generation", fb, 2_000/* Ws refresh + build */,
@@ -94,6 +81,15 @@ public class VpGenerationServices {
         });
 
         return anchor;
+    }
+
+    private static String getGenerationMessage(GenGapModel genModel, String[][] generations) {
+        String message = "Schedule Viewpoint generation for:\n";
+        message += MessageFormat.format(" - {0} : ", getProjectSegment(genModel));
+        for (String[] generation : generations) {
+            message += MessageFormat.format("[{0}] ", generation[1]);
+        }
+        return message + '\n';
     }
 
 }
